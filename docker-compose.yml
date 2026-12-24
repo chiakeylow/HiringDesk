@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:18-alpine
+    image: postgres:18.7-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-hiring}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hiring}
@@ -15,6 +15,17 @@ services:
       timeout: 3s
       retries: 20
 
+  # Runs once per start: applies migrations, then loads sample data into an empty database.
+  # Kept out of the API process so several backend copies never migrate at the same time.
+  migrate:
+    build: ./backend
+    command: ["sh", "-c", "alembic upgrade head && python -m scripts.seed"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-hiring}:${POSTGRES_PASSWORD:-hiring}@db:5432/${POSTGRES_DB:-hiring}
+    depends_on:
+      db:
+        condition: service_healthy
+
   backend:
     build: ./backend
     environment:
@@ -23,8 +34,8 @@ services:
     ports:
       - "8000:8000"
     depends_on:
-      db:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
   frontend:
     build:

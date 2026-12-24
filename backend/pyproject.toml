@@ -9,6 +9,7 @@ dependencies = [
     "pydantic-settings==2.16.4",
     "sqlalchemy==2.1.10",
     "psycopg[binary]==3.3.11",
+    "alembic==1.20.1",
 ]
 
 [dependency-groups]
@@ -31,7 +32,7 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "N", "RUF"]
 [tool.mypy]
 strict = true
 plugins = ["pydantic.mypy"]
-files = ["app", "scripts", "tests"]
+files = ["app", "migrations", "scripts", "tests"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

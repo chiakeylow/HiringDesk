@@ -23,6 +23,11 @@ class AppError(Exception):
         self.message = message
 
 
+class InvalidStatusChangeError(AppError):
+    status_code = 409
+    code = "invalid_status_change"
+
+
 async def _handle_app_error(_: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, AppError)
     body = ErrorResponse(error=ErrorBody(code=exc.code, message=exc.message))

@@ -10,7 +10,10 @@ This repo has exactly three markdown files: AGENTS.md, README.md and REPORT.md. 
 | Start everything | `docker compose up --build` (root) |
 | Backend lint | `uv run ruff format --check . && uv run ruff check .` (backend/) |
 | Backend types | `uv run mypy` (backend/) |
-| Backend tests | `uv run pytest` (backend/) |
+| Backend tests | `uv run pytest` (backend/; database tests need `docker compose up -d db`) |
+| Apply migrations | `uv run alembic upgrade head` (backend/) |
+| New migration | `uv run alembic revision --autogenerate --rev-id NNNN -m "what changed"` (backend/) |
+| Load sample data | `uv run python -m scripts.seed` (backend/; skips if data exists) |
 | Export API schema | `uv run python -m scripts.export_openapi` (backend/), then `npm run api:types` (frontend/) |
 | Frontend lint | `npm run lint` (frontend/) |
 | Frontend types | `npm run typecheck` (frontend/) |
@@ -29,7 +32,10 @@ backend/app/llm/schemas.py    Pydantic models for every LLM output
 backend/app/llm/prompts/      versioned prompts, e.g. requirements_v1.txt
 backend/tests/                pytest
 backend/evals/                datasets/*.jsonl and run.py (LLM quality, not tests)
-backend/scripts/              one-off developer scripts
+backend/app/domain/statuses.py allowed job and application status changes
+backend/app/core/events.py     events table and record_event()
+backend/migrations/           Alembic migrations (numbered 0001, 0002, ...)
+backend/scripts/              schema export, seed and seed data
 frontend/app/hr/              describe, approve, shortlist, report
 frontend/app/apply/[token]/   invitation, details, test, done
 frontend/components/          shared UI

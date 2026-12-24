@@ -1,13 +1,13 @@
 # Project report
 
-Last updated: 2026-12-24, end of phase 0.
+Last updated: 2026-12-24, end of phase 1.
 
 ## Status by phase
 
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Repo setup, Docker Compose, lint, type checks, health page, docs | Done |
-| 1 | Database models, migrations, scoring, seed data | Not started |
+| 1 | Database models, migrations, scoring, seed data | Done |
 | 2 | LLM gateway, fake mode, requirements chat, evals | Not started |
 | 3 | HR: Describe and Approve, question generation | Not started |
 | 4 | Candidate: Invitation, Details, Test, Done | Not started |
@@ -18,7 +18,7 @@ Last updated: 2026-12-24, end of phase 0.
 
 - **Pinned stable versions**, checked against the official docs on 2026-12-24:
   FastAPI 0.168.4, Pydantic 2.14.4, SQLAlchemy 2.1.10, psycopg 3.3.11, Python 3.14,
-  Next.js 16.5.3, React 19.3.1, Tailwind 4.3.3, ESLint 10.17.0, PostgreSQL 18.
+  Alembic 1.20.1, Next.js 16.5.3, React 19.3.1, Tailwind 4.3.3, ESLint 10.17.0, PostgreSQL 18.7.
 - **TypeScript 5.9, not 7.** The Next.js docs say installing TypeScript 7 as `typescript`
   breaks ESLint config loading. 5.9 is what create-next-app installs.
 - **ESLint CLI, not `next lint`.** `next lint` was removed in Next.js 16.
@@ -31,6 +31,24 @@ Last updated: 2026-12-24, end of phase 0.
 - **LLM provider: OpenAI `gpt-6-luna` for development**, chosen by the owner as the cheaper
   option (gpt-6.2-sol is the stronger one). Configured through one `LLM_MODEL` value in
   phase 2, so another provider needs only a new value, its key and its LangChain package.
+- **Exact scoring.** `domain/scoring.py` keeps scores as fractions, so 5 of 6 at 40% plus
+  5 of 6 at 40% plus 2 of 3 at 20% is exactly 80, not 79.999. Display rounds halves up
+  (62.5 shows as 63), unlike Python's `round()`.
+- **Scores are computed from answers, not stored.** Nothing can go stale, and changing a
+  rule changes every result the same way.
+- **One table for drafts and locked versions.** A job version is locked once `approved_at`
+  is set; later edits make a new version. Filters (salary range, start, work permit) live on
+  the version, so a candidate is always judged against the version they took.
+- **Statuses are text with a database check constraint**, and the allowed changes are listed
+  in `domain/statuses.py`. Services must call those checks before changing a status.
+- **Invite links store only a SHA-256 hash of the token.** The token is long and random, so
+  a slow password hash is not needed.
+- **A separate `migrate` container** applies migrations and seeds before the API starts, so
+  several API copies never race to migrate.
+- **Seed data reproduces the design.** Its answers were chosen so the six candidates score
+  exactly as in the Shortlist design (93, 80, 73, 67, 53, 40), and Daniel's sub-skills match
+  the Report design. A test checks this against a real database. Wrong answers mix wrong
+  options, "I am not sure" and unanswered questions.
 
 ## Latest eval results
 
@@ -38,9 +56,15 @@ None yet. Evals start in phase 2.
 
 ## Known limits
 
-- No database tables yet. The health page only checks that the database answers.
+- No HTTP endpoints for jobs, tests or shortlists yet. The data exists only in the database.
+- Tables for the requirements chat, LLM calls, HR decisions and the HR login come in the
+  phases that use them (2, 2, 5 and 3).
+- The meaning of the `shortlisted` status is not settled. Today it is reachable from `scored`
+  but nothing sets it. See the open question in the phase 1 summary.
+- Database tests need a running PostgreSQL (`docker compose up -d db`). They use their own
+  `hiring_test` database, which they drop and recreate.
 
 ## Next steps
 
-Phase 1: database models and migrations, `domain/scoring.py` with full tests, and seed data
-(one Junior Data Analyst job and six made-up candidates).
+Phase 2: LLM gateway with fake mode, the requirements chat, and evals for requirements and
+bias.

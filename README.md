@@ -36,15 +36,22 @@ docker compose up --build
 
 Then open http://localhost:3000. The API is at http://localhost:8000 (docs at /docs).
 
+On start, a one-off `migrate` container applies database migrations and, if the database is
+empty, loads sample data: one Junior Data Analyst job and six made-up candidates.
+To start again with an empty database: `docker compose down -v`.
+
 ## Develop without Docker
 
 You need [uv](https://docs.astral.sh/uv/) and Node.js 22 or newer. Start only the database
 with `docker compose up db`, copy `.env.example` to `.env`, then:
 
 ```
-cd backend && uv sync && uv run fastapi dev app/main.py
+cd backend && uv sync && uv run alembic upgrade head && uv run python -m scripts.seed
+uv run fastapi dev app/main.py
 cd frontend && npm install && npm run dev
 ```
+
+To look at the data: `docker compose exec db psql -U hiring -d hiring`, then `\dt`.
 
 If your network re-signs TLS certificates and uv cannot download, set `UV_SYSTEM_CERTS=1`.
 
@@ -54,7 +61,7 @@ If your network re-signs TLS certificates and uv cannot download, set `UV_SYSTEM
 cd backend
 uv run ruff format --check . && uv run ruff check .
 uv run mypy
-uv run pytest
+uv run pytest        # database tests need: docker compose up -d db
 
 cd frontend
 npm run lint
