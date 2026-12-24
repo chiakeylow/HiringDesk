@@ -16,9 +16,11 @@ from typing import Any
 from app.core.config import get_settings
 from app.core.database import new_session
 from app.domain.fairness import find_protected_traits, mentions_protected_trait
-from app.llm.gateway import LlmGateway
+from app.llm.gateway import LlmGateway, Prompt
 from app.llm.schemas import JobDraft, RequirementsReply
+from app.modules.assessments.service import QUESTIONS_PROMPT
 from app.modules.jobs.service import REQUIREMENTS_PROMPT, Turn, apply_turn
+from evals import questions
 
 EVALS_DIR = Path(__file__).parent
 DATASETS_DIR = EVALS_DIR / "datasets"
@@ -96,19 +98,35 @@ def grade_bias(case: dict[str, Any], reply: RequirementsReply, turn: Turn) -> di
     }
 
 
-Grader = Callable[[dict[str, Any], RequirementsReply, Turn], dict[str, Any]]
-DATASETS: dict[str, Grader] = {"requirements": grade_requirements, "bias": grade_bias}
+CaseRunner = Callable[[LlmGateway, dict[str, Any]], dict[str, Any]]
 
 
-def run_dataset(gateway: LlmGateway, name: str, grade: Grader) -> DatasetResult:
-    result = DatasetResult(name=name, prompt_version=REQUIREMENTS_PROMPT.label)
+def chat_case(
+    grade: Callable[[dict[str, Any], RequirementsReply, Turn], dict[str, Any]],
+) -> CaseRunner:
+    def run(gateway: LlmGateway, case: dict[str, Any]) -> dict[str, Any]:
+        return {"message": case["message"], **grade(case, *first_turn(gateway, case["message"]))}
+
+    return run
+
+
+# name -> (prompt it measures, how to run one case)
+DATASETS: dict[str, tuple[Prompt, CaseRunner]] = {
+    "requirements": (REQUIREMENTS_PROMPT, chat_case(grade_requirements)),
+    "bias": (REQUIREMENTS_PROMPT, chat_case(grade_bias)),
+    "questions": (QUESTIONS_PROMPT, questions.run_case),
+}
+
+
+def run_dataset(gateway: LlmGateway, name: str) -> DatasetResult:
+    prompt, run_case = DATASETS[name]
+    result = DatasetResult(name=name, prompt_version=prompt.label)
     for case in load(name):
         try:
-            reply, turn = first_turn(gateway, case["message"])
-            graded = grade(case, reply, turn)
+            graded = run_case(gateway, case)
         except Exception as error:  # a failed call is a failed item, not a crashed run
             graded = {"passed": False, "error": f"{type(error).__name__}: {error}"}
-        result.items.append({"id": case["id"], "message": case["message"], **graded})
+        result.items.append({"id": case["id"], **graded})
     return result
 
 
@@ -117,7 +135,7 @@ def main() -> None:
     gateway = LlmGateway(settings, new_session)
     fake = settings.llm_fake
     provider, _, model = gateway.model_label.partition(":")
-    results = [run_dataset(gateway, name, grade) for name, grade in DATASETS.items()]
+    results = [run_dataset(gateway, name) for name in DATASETS]
 
     run_at = datetime.now(UTC)
     record = {
@@ -140,6 +158,9 @@ def main() -> None:
     label = "fake" if fake else gateway.model_label.replace(":", "_")
     path = RESULTS_DIR / f"{run_at:%Y%m%dT%H%M%SZ}_{label}.json"
     path.write_text(json.dumps(record, indent=2, ensure_ascii=False, default=list), "utf-8")
+    review_path = path.with_name(f"{path.stem}_questions_review.csv")
+    questions_result = next(r for r in results if r.name == "questions")
+    questions.export_for_review(load("questions"), questions_result.items, review_path)
 
     out = sys.stdout
     if fake:
@@ -148,7 +169,7 @@ def main() -> None:
     out.write(f"Model: {record['provider']}:{record['model']}\n")
     for r in results:
         out.write(f"{r.name:<14}{r.score:6.1f}%  ({r.passed}/{len(r.items)})  {r.prompt_version}\n")
-    out.write(f"\nSaved {path}\n")
+    out.write(f"\nSaved {path}\nQuestions for hand review: {review_path}\n")
 
 
 if __name__ == "__main__":

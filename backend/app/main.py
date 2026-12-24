@@ -4,6 +4,7 @@ from fastapi import Depends, FastAPI, Response, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from app.core.auth import router as auth_router
 from app.core.config import get_settings
 from app.core.database import database_is_up, get_session
 from app.core.errors import register_error_handlers
@@ -20,6 +21,7 @@ def create_app() -> FastAPI:
     configure_logging(get_settings().log_level)
     app = FastAPI(title="Hiring desk API", version="0.1.0")
     register_error_handlers(app)
+    app.include_router(auth_router)
     app.include_router(jobs_router)
 
     @app.get(

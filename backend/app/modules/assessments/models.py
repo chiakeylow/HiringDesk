@@ -6,9 +6,8 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base, CreatedAtMixin, IdMixin, string_enum
+from app.domain.questions import OPTIONS_PER_QUESTION
 from app.domain.statuses import ApplicationStatus
-
-OPTIONS_PER_QUESTION = 4
 
 
 class Question(IdMixin, Base):

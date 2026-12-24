@@ -69,15 +69,29 @@ class LlmGateway:
     def model_label(self) -> str:
         return fake.FAKE_MODEL_NAME if self._settings.llm_fake else self._settings.llm_model
 
-    def run[T: BaseModel](self, prompt: Prompt, payload: Mapping[str, Any], output: type[T]) -> T:
+    def run[T: BaseModel](
+        self,
+        prompt: Prompt,
+        payload: Mapping[str, Any],
+        output: type[T],
+        check: Callable[[T], None] | None = None,
+    ) -> T:
+        """`check` raises ValueError when valid-looking output breaks a content rule;
+        that counts as a failed attempt, so it is logged and retried like any other."""
         # HR and candidate text travels only inside this JSON, never in the instructions.
         user_content = json.dumps(payload, ensure_ascii=False)
         for attempt in range(1, ATTEMPTS + 1):
             started = time.perf_counter()
+            result: T | None = None
+            usage: _Usage | None = None
             try:
                 result, usage = self._call(prompt, payload, user_content, output)
+                if check is not None:
+                    check(result)
             except Exception as error:  # any failure: timeout, provider error, bad output
-                self._log(prompt, attempt, payload, None, usage=None, started=started, error=error)
+                self._log(
+                    prompt, attempt, payload, result, usage=usage, started=started, error=error
+                )
                 logger.warning("LLM call %s attempt %s failed: %s", prompt.label, attempt, error)
                 continue
             self._log(prompt, attempt, payload, result, usage=usage, started=started, error=None)

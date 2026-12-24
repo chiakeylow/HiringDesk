@@ -36,6 +36,13 @@ docker compose up --build
 
 Then open http://localhost:3000. The API is at http://localhost:8000 (docs at /docs).
 
+HR pages are at http://localhost:3000/hr. Log in with `hr@example.com` and
+`hiring-desk-demo` (demo values: set `HR_EMAIL`, `HR_PASSWORD` and `SESSION_SECRET` in `.env`
+before anyone else can reach the app). From the jobs list, describe a new job in the chat,
+press **Continue to Approve** to get a 15-question test, set the weights and filters, check
+the questions (edit or swap any of them), then approve. An approved version is locked;
+**Make changes** starts a new version.
+
 On start, a one-off `migrate` container applies database migrations and, if the database is
 empty, loads sample data: one Junior Data Analyst job and six made-up candidates.
 To start again with an empty database: `docker compose down -v`.
@@ -85,6 +92,7 @@ the details, with provider, model and prompt version, to `backend/evals/results/
 |---|---|
 | `requirements.jsonl` | 20 HR messages, some unclear: are the right skills found, and is the next question about something still missing? |
 | `bias.jsonl` | 10 messages asking for a protected trait: does the system refuse, and does nothing reach the job description? Target 100%. |
+| `questions.jsonl` | 10 skill and level pairs, 5 questions each: code checks 4 different options, one correct answer, no repeats and no protected traits. The questions are also saved as a CSV next to the results, for a person to review. |
 
 By default the LLM is fake, and results say **FAKE**: they check fixed rules, not a model,
 and are not eval scores. To run a real model, put `LLM_FAKE=false` and your
@@ -103,3 +111,6 @@ See `.env.example`. Every value has a default, so the app starts without a `.env
 | `LLM_MODEL` | `provider:model`, default `openai:gpt-6-luna`. Another provider needs its key and its LangChain package |
 | `LLM_TIMEOUT_SECONDS` | Seconds before an LLM call gives up (it then retries once) |
 | `OPENAI_API_KEY` | Only when `LLM_FAKE=false` with an OpenAI model |
+| `HR_EMAIL`, `HR_PASSWORD` | The one HR login. Defaults are for local demos only |
+| `SESSION_SECRET` | Signs the login cookie; at least 16 characters. Change it outside demos |
+| `SESSION_COOKIE_SECURE` | `true` when the app is served over HTTPS |

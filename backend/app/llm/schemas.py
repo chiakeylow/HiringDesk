@@ -52,3 +52,14 @@ class RequirementsReply(BaseModel):
     suggested_answers: list[str] = Field(
         default_factory=list, description="Up to three short answers HR can tap."
     )
+
+
+class GeneratedQuestion(BaseModel):
+    sub_skill: str = Field(description="Exactly one of the sub-skill names given.")
+    text: str = Field(description="The question, one or two plain sentences.")
+    options: list[str] = Field(description="Exactly 4 answer options, short and plain.")
+    correct_index: int = Field(description="Index (0-3) of the one correct option.")
+
+
+class GeneratedQuestions(BaseModel):
+    questions: list[GeneratedQuestion]

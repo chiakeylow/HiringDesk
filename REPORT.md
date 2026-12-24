@@ -1,6 +1,6 @@
 # Project report
 
-Last updated: 2026-12-24, end of phase 2.
+Last updated: 2026-12-24, end of phase 3.
 
 ## Status by phase
 
@@ -9,7 +9,7 @@ Last updated: 2026-12-24, end of phase 2.
 | 0 | Repo setup, Docker Compose, lint, type checks, health page, docs | Done |
 | 1 | Database models, migrations, scoring, seed data | Done |
 | 2 | LLM gateway, fake mode, requirements chat, evals | Done (real eval run pending an API key) |
-| 3 | HR: Describe and Approve, question generation | Not started |
+| 3 | HR: login, Describe and Approve, question generation | Done (pages checked by build and API, not yet clicked through in a browser) |
 | 4 | Candidate: Invitation, Details, Test, Done | Not started |
 | 5 | HR: Shortlist and Report, decisions | Not started |
 | 6 | Playwright, cleanup, final docs | Not started |
@@ -69,7 +69,31 @@ Last updated: 2026-12-24, end of phase 2.
   a fixed question is asked.
 - **Pass mark.** Owner's decision: scored candidates at or above the job's pass mark become
   `shortlisted`; others stay `scored`. Both stay visible and HR can decide on anyone. The
-  chat asks for it, the Approve page (phase 3) will let HR change it. The sample job uses 60%.
+  chat asks for it, and HR can change it on the Approve page. The sample job uses 60%.
+- **HR login without server state.** One HR user from settings. Login sets an HttpOnly,
+  SameSite=Lax cookie holding the email and an expiry, signed with HMAC-SHA256 and
+  `SESSION_SECRET`. Any backend copy can check it; nothing is stored in memory. All `/jobs`
+  routes need it (401 otherwise) and the frontend sends a 401 to the login page.
+  Everything is in `core/auth.py`, so real login replaces one file.
+- **The test is written when HR presses Continue to Approve.** The backend needs a title,
+  duties, skills and level; salary, start, permit and pass mark can still be set on Approve.
+  It makes an unlocked version with equal weights (34/33/33) and asks the LLM for the
+  questions, one call per skill. 15 questions are spread evenly over skills, then over each
+  skill's sub-skills (5/5/5 for three skills). Not by weight, because HR changes weights after
+  the questions exist.
+- **Code checks every question,** inside the gateway call: exactly 4 different options, one
+  correct, the right sub-skill counts, no repeat of an existing question, no protected trait.
+  A failed check counts as a failed attempt, so it is logged and retried once, then HR sees
+  an error. The model puts the right answer first; the app shuffles once with
+  `SystemRandom` and stores that order for every candidate.
+- **Edit and Swap only before approval.** An edit passes the same checks. A swap asks for one
+  new question with the same sub-skill and level, avoiding every question already in the test,
+  and replaces the old one in place, so HR sees it before approving.
+- **Approve checks weights in code** (total 100, every tested skill weighted), locks the
+  version and opens the job. **Make changes** copies a locked version, questions and option
+  order included, into a new unlocked version. Candidates already invited keep theirs.
+- **Weight steppers move to the next multiple of 5**, so equal starting weights such as
+  34/33/33 can reach round numbers like 40/40/20.
 - **Fake LLM mode** (`llm/fake.py`) gives rule-based replies so tests and demos need no key.
   It is on by default, and tests force it on whatever `.env` says.
 
@@ -79,13 +103,22 @@ No real eval results yet: there is no API key on this machine, and fake-mode num
 not eval scores. Run `uv run python -m evals.run` with `LLM_FAKE=false` once the key is in
 `.env`, then record the numbers here.
 
-For reference only, the fake rules on 2026-12-24 (prompt `requirements_v1`, model `fake`):
-requirements 14/20, bias 10/10. **FAKE: not an eval score.**
+For reference only, the fake rules on 2026-12-24 (model `fake`): requirements 14/20 and
+bias 10/10 (prompt `requirements_v1`), questions 10/10 (prompt `questions_v1`).
+**FAKE: not an eval score.** The questions eval also writes a CSV for hand review; fake
+questions are placeholders, so there is nothing to review yet.
 
 ## Known limits
 
-- The requirements chat has an API (`/jobs`) but no page yet; the Describe page is phase 3.
-- No login yet: every HR request acts as `hr:demo` (`core/auth.py`). Phase 3 adds it.
+- The Describe and Approve pages pass lint, type checks and a production build, and every
+  call they make was run against the Docker app through the Next.js proxy. They have not been
+  clicked through in a browser yet; Playwright comes in phase 6.
+- Once the test is written, the chat is read-only. To change the job description itself
+  (title, duties), there is no way back to the chat yet; filters, weights and questions stay
+  editable on Approve.
+- The demo HR login and session secret have defaults so the app starts without `.env`.
+  They must be changed before anyone else can reach the app.
+- Questions are not yet reviewed by a person: no real model has written any (no key).
 - The gateway has not called the real OpenAI model yet (no key). Its real-model code path is
   tested with a stand-in model, and `init_chat_model("openai:gpt-6-luna")` was checked to
   build `ChatOpenAI` offline.
@@ -93,7 +126,7 @@ requirements 14/20, bias 10/10. **FAKE: not an eval score.**
   whether the model flagged the trait itself (`model_flagged_expected`) as a diagnostic.
 - An existing database seeded before phase 2 has no pass mark and all sample candidates
   `scored`. `docker compose down -v` and start again to reseed.
-- Tables for HR decisions and the HR login come in phases 5 and 3.
+- Tables for HR decisions come in phase 5.
 - Database tests need a running PostgreSQL (`docker compose up -d db`). They use their own
   `hiring_test` database, which they drop and recreate.
 
@@ -101,4 +134,5 @@ requirements 14/20, bias 10/10. **FAKE: not an eval score.**
 
 1. Owner: add `OPENAI_API_KEY` and `LLM_FAKE=false` to `.env` and run the evals; record the
    real scores here.
-2. Phase 3: HR login, the Describe and Approve pages, question generation and its eval.
+2. Owner: open the questions review CSV from that run and mark each question.
+3. Phase 4: the candidate screens (Invitation, Your details, Test, Answers sent).

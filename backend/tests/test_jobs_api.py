@@ -1,13 +1,10 @@
-from collections.abc import Iterator
 from typing import Any
 
-import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.core.database import get_session
 from app.core.events import Event
 from app.domain.fairness import mentions_protected_trait
 from app.llm.gateway import LlmGateway, LlmUnavailableError, get_gateway
@@ -19,16 +16,6 @@ from app.modules.jobs.service import REFUSAL_QUESTION
 class _BrokenGateway(LlmGateway):
     def run(self, *args: Any, **kwargs: Any) -> Any:
         raise LlmUnavailableError("The assistant did not answer. Please try again.")
-
-
-@pytest.fixture
-def client(db: Session, log_sessions: sessionmaker[Session]) -> Iterator[TestClient]:
-    app.dependency_overrides[get_session] = lambda: db
-    app.dependency_overrides[get_gateway] = lambda: LlmGateway(Settings(), log_sessions)
-    try:
-        yield TestClient(app)
-    finally:
-        app.dependency_overrides.clear()
 
 
 def _create(client: TestClient) -> str:

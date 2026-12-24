@@ -1,0 +1,10 @@
+{"id": "q01", "job_title": "Junior Data Analyst", "level": "junior", "skill": "SQL", "sub_skills": ["Basic queries", "Joins", "Query speed"]}
+{"id": "q02", "job_title": "Senior Data Engineer", "level": "senior", "skill": "SQL", "sub_skills": ["Window functions", "Indexes", "Transactions"]}
+{"id": "q03", "job_title": "Junior Data Analyst", "level": "junior", "skill": "Python", "sub_skills": ["Syntax", "Debugging", "Problem solving"]}
+{"id": "q04", "job_title": "Backend Developer", "level": "mid", "skill": "Python", "sub_skills": ["Testing", "Error handling", "Data structures"]}
+{"id": "q05", "job_title": "Junior Data Analyst", "level": "junior", "skill": "Working with others", "sub_skills": ["Communication", "Disagreement", "Asking for help"]}
+{"id": "q06", "job_title": "Engineering Manager", "level": "senior", "skill": "Working with others", "sub_skills": ["Feedback", "Conflict", "Prioritising"]}
+{"id": "q07", "job_title": "Finance Analyst", "level": "mid", "skill": "Excel", "sub_skills": ["Formulas", "Pivot tables", "Charts"]}
+{"id": "q08", "job_title": "Marketing Analyst", "level": "junior", "skill": "Dashboards", "sub_skills": ["Chart choice", "Filters"]}
+{"id": "q09", "job_title": "Customer Support Lead", "level": "mid", "skill": "Customer service", "sub_skills": ["Calming upset customers", "Escalation", "Written replies"]}
+{"id": "q10", "job_title": "Data Scientist", "level": "mid", "skill": "Statistics", "sub_skills": ["Averages and spread", "A/B tests", "Correlation"]}

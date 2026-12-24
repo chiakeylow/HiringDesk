@@ -11,7 +11,13 @@ from pydantic import BaseModel
 
 from app.domain.fairness import find_protected_traits
 from app.domain.requirements import TOPIC_QUESTIONS, Level, StartWindow, missing_topics
-from app.llm.schemas import JobDraft, RequirementsReply, SkillRequirement
+from app.llm.schemas import (
+    GeneratedQuestion,
+    GeneratedQuestions,
+    JobDraft,
+    RequirementsReply,
+    SkillRequirement,
+)
 
 FAKE_MODEL_NAME = "fake"
 
@@ -42,7 +48,33 @@ _PERCENT = re.compile(r"\b(\d{1,3})\s*%")
 def reply(prompt_name: str, payload: Mapping[str, Any], output: type[BaseModel]) -> BaseModel:
     if prompt_name == "requirements" and output is RequirementsReply:
         return _requirements(payload)
+    if prompt_name == "questions" and output is GeneratedQuestions:
+        return _questions(payload)
     raise NotImplementedError(f"Fake LLM has no reply for prompt {prompt_name!r}.")
+
+
+def _questions(payload: Mapping[str, Any]) -> GeneratedQuestions:
+    """Clearly labelled sample questions that pass every check."""
+    number = len(payload["avoid"])
+    questions = []
+    for sub_skill in payload["sub_skills"]:
+        for _ in range(sub_skill["count"]):
+            number += 1
+            topic = f"{payload['skill']}, {sub_skill['name'].lower()}"
+            questions.append(
+                GeneratedQuestion(
+                    sub_skill=sub_skill["name"],
+                    text=f"Sample question {number} ({topic}): which answer is right?",
+                    options=[
+                        f"The right answer to sample {number}",
+                        f"A wrong answer to sample {number}",
+                        f"Another wrong answer to sample {number}",
+                        f"A third wrong answer to sample {number}",
+                    ],
+                    correct_index=0,
+                )
+            )
+    return GeneratedQuestions(questions=questions)
 
 
 def _requirements(payload: Mapping[str, Any]) -> RequirementsReply:

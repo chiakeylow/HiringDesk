@@ -26,24 +26,25 @@ This repo has exactly three markdown files: AGENTS.md, README.md and REPORT.md. 
 backend/app/main.py           app factory, routers, health
 backend/app/core/             config, database, errors, logging
 backend/app/modules/<name>/   router.py, service.py, repo.py, schemas.py, models.py
-                              jobs, assessments, matching, shortlist
+                              jobs (service split into approval.py, versions.py), assessments, ...
 backend/app/domain/scoring.py pure scoring functions: no database, no LLM
 backend/app/llm/gateway.py    the only file that imports LangChain or knows the provider
 backend/app/llm/schemas.py    Pydantic models for every LLM output
 backend/app/llm/prompts/      versioned prompts, e.g. requirements_v1.txt
 backend/tests/                pytest
-backend/evals/                datasets/*.jsonl and run.py (LLM quality, not tests)
+backend/evals/                datasets/*.jsonl, run.py, questions.py (LLM quality, not tests)
 backend/app/domain/statuses.py allowed job and application status changes
 backend/app/domain/fairness.py protected-trait checks that back up the LLM
 backend/app/domain/requirements.py topics a job description needs, and how to ask
-backend/app/core/auth.py      who is acting (the one place login plugs into)
+backend/app/domain/questions.py test size, question checks, option shuffle
+backend/app/core/auth.py      the one HR login: signed cookie, current_hr_actor()
 backend/app/llm/fake.py       fake LLM mode: fixed rule-based replies, no key
 backend/app/core/events.py     events table and record_event()
 backend/migrations/           Alembic migrations (numbered 0001, 0002, ...)
 backend/scripts/              schema export, seed and seed data
-frontend/app/hr/              describe, approve, shortlist, report
+frontend/app/hr/              login, jobs list, jobs/[id]/describe and approve (shortlist, report)
 frontend/app/apply/[token]/   invitation, details, test, done
-frontend/components/          shared UI
+frontend/components/          shared UI (ui.tsx, hr-nav.tsx) and per-page parts
 frontend/lib/api/             typed client generated from the FastAPI OpenAPI schema
 design/                       visual reference screens
 ```

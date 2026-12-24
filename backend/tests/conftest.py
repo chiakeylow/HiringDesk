@@ -11,9 +11,15 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine, make_url, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, sessionmaker
+
+from app.core.config import Settings
+from app.core.database import get_session
+from app.llm.gateway import LlmGateway, get_gateway
+from app.main import app
 
 TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL", "postgresql+psycopg://hiring:hiring@localhost:5432/hiring_test"
@@ -63,9 +69,34 @@ def db(migrated_engine: Engine) -> Iterator[Session]:
     """A session whose work, commits included, is rolled back after the test."""
     with migrated_engine.connect() as connection:
         transaction = connection.begin()
-        session = Session(bind=connection, join_transaction_mode="create_savepoint")
+        # Same expire_on_commit as the app (core/database.py), so tests see what it sees.
+        session = Session(
+            bind=connection, join_transaction_mode="create_savepoint", expire_on_commit=False
+        )
         try:
             yield session
         finally:
             session.close()
             transaction.rollback()
+
+
+@pytest.fixture
+def anon_client(db: Session, log_sessions: sessionmaker[Session]) -> Iterator[TestClient]:
+    """The app on the test database with the fake LLM, not logged in."""
+    app.dependency_overrides[get_session] = lambda: db
+    app.dependency_overrides[get_gateway] = lambda: LlmGateway(Settings(), log_sessions)
+    try:
+        yield TestClient(app)
+    finally:
+        app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def client(anon_client: TestClient) -> TestClient:
+    """Logged in as the seeded HR user."""
+    settings = Settings()
+    response = anon_client.post(
+        "/auth/login", json={"email": settings.hr_email, "password": settings.hr_password}
+    )
+    assert response.status_code == 200, response.text
+    return anon_client

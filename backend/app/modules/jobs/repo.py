@@ -26,3 +26,7 @@ def recent_messages(session: Session, job_id: uuid.UUID, limit: int) -> list[Job
         .limit(limit)
     ).all()
     return list(reversed(newest_first))
+
+
+def list_jobs(session: Session) -> list[Job]:
+    return list(session.scalars(select(Job).order_by(Job.created_at.desc())).all())
