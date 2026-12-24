@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+/* Colours taken from the screens in design/. */
+@theme {
+  --color-brand: #2b3ee6;
+  --color-brand-soft: #e7e9fd;
+  --color-ink: #18181b;
+  --color-muted: #5f5f66;
+  --color-highlight: #fde466;
+  --color-paper: #f0f0ec;
+  --color-line: #e4e4e0;
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  @apply bg-white font-sans text-ink antialiased;
+}
