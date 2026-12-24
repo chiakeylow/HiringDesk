@@ -14,6 +14,7 @@ This repo has exactly three markdown files: AGENTS.md, README.md and REPORT.md. 
 | Apply migrations | `uv run alembic upgrade head` (backend/) |
 | New migration | `uv run alembic revision --autogenerate --rev-id NNNN -m "what changed"` (backend/) |
 | Load sample data | `uv run python -m scripts.seed` (backend/; skips if data exists) |
+| Run evals | `uv run python -m evals.run` (backend/; needs the db; fake unless `LLM_FAKE=false`) |
 | Export API schema | `uv run python -m scripts.export_openapi` (backend/), then `npm run api:types` (frontend/) |
 | Frontend lint | `npm run lint` (frontend/) |
 | Frontend types | `npm run typecheck` (frontend/) |
@@ -33,6 +34,10 @@ backend/app/llm/prompts/      versioned prompts, e.g. requirements_v1.txt
 backend/tests/                pytest
 backend/evals/                datasets/*.jsonl and run.py (LLM quality, not tests)
 backend/app/domain/statuses.py allowed job and application status changes
+backend/app/domain/fairness.py protected-trait checks that back up the LLM
+backend/app/domain/requirements.py topics a job description needs, and how to ask
+backend/app/core/auth.py      who is acting (the one place login plugs into)
+backend/app/llm/fake.py       fake LLM mode: fixed rule-based replies, no key
 backend/app/core/events.py     events table and record_event()
 backend/migrations/           Alembic migrations (numbered 0001, 0002, ...)
 backend/scripts/              schema export, seed and seed data
@@ -62,6 +67,7 @@ design/                       visual reference screens
 11. Model and provider come from `LLM_MODEL` ("provider:model"). Fake LLM mode needs no key.
 12. The single seeded HR login lives in one module so real login can replace it.
 13. Scoring is plain Python, never the LLM. Round only for display.
+14. A new prompt version is a new file (`name_v2.txt`); never edit a prompt that has eval results.
 
 ## Fairness rules
 

@@ -4,6 +4,7 @@ from alembic import context
 from sqlalchemy import create_engine, pool
 
 import app.core.events
+import app.llm.models
 import app.modules.assessments.models
 import app.modules.jobs.models  # noqa: F401  (imports register every table on Base.metadata)
 from app.core.config import get_settings

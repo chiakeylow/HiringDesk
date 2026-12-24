@@ -1,6 +1,6 @@
 # Project report
 
-Last updated: 2026-12-24, end of phase 1.
+Last updated: 2026-12-24, end of phase 2.
 
 ## Status by phase
 
@@ -8,7 +8,7 @@ Last updated: 2026-12-24, end of phase 1.
 |---|---|---|
 | 0 | Repo setup, Docker Compose, lint, type checks, health page, docs | Done |
 | 1 | Database models, migrations, scoring, seed data | Done |
-| 2 | LLM gateway, fake mode, requirements chat, evals | Not started |
+| 2 | LLM gateway, fake mode, requirements chat, evals | Done (real eval run pending an API key) |
 | 3 | HR: Describe and Approve, question generation | Not started |
 | 4 | Candidate: Invitation, Details, Test, Done | Not started |
 | 5 | HR: Shortlist and Report, decisions | Not started |
@@ -18,7 +18,7 @@ Last updated: 2026-12-24, end of phase 1.
 
 - **Pinned stable versions**, checked against the official docs on 2026-12-24:
   FastAPI 0.168.4, Pydantic 2.14.4, SQLAlchemy 2.1.10, psycopg 3.3.11, Python 3.14,
-  Alembic 1.20.1, Next.js 16.5.3, React 19.3.1, Tailwind 4.3.3, ESLint 10.17.0, PostgreSQL 18.7.
+  Alembic 1.20.1, LangChain 1.7.1, langchain-openai 1.8.11, Next.js 16.5.3, React 19.3.1, Tailwind 4.3.3, ESLint 10.17.0, PostgreSQL 18.7.
 - **TypeScript 5.9, not 7.** The Next.js docs say installing TypeScript 7 as `typescript`
   breaks ESLint config loading. 5.9 is what create-next-app installs.
 - **ESLint CLI, not `next lint`.** `next lint` was removed in Next.js 16.
@@ -50,21 +50,55 @@ Last updated: 2026-12-24, end of phase 1.
   the Report design. A test checks this against a real database. Wrong answers mix wrong
   options, "I am not sure" and unanswered questions.
 
+- **One gateway, provider in config.** `llm/gateway.py` is the only file importing LangChain.
+  It builds the model with `init_chat_model(LLM_MODEL)` and uses `with_structured_output`
+  (no OpenAI-only options such as `strict`), so another provider needs only a new
+  `LLM_MODEL`, its key and its LangChain package. LangChain's own retries are off; the gateway
+  retries once so every attempt gets its own `llm_calls` row, and log rows use a separate
+  session so they survive a failed request.
+- **HR text is data.** The prompt holds only instructions. HR text travels inside a JSON
+  payload that the prompt says to treat as data. The eval set includes an injection attempt.
+- **Fairness is enforced twice.** The prompt tells the model the rules, and
+  `domain/fairness.py` checks both the HR message and the model's output. The refusal
+  sentence is fixed text from code, and any draft line that mentions a protected trait is
+  dropped. So a model mistake cannot put a trait into the job description. Patterns only
+  count ambiguous words (white, single, over 50) when they describe people, to avoid
+  dropping normal job text.
+- **The code decides what to ask.** Missing topics come from `domain/requirements.py`. The
+  model's question is used only when it is about a topic that is really missing; otherwise
+  a fixed question is asked.
+- **Pass mark.** Owner's decision: scored candidates at or above the job's pass mark become
+  `shortlisted`; others stay `scored`. Both stay visible and HR can decide on anyone. The
+  chat asks for it, the Approve page (phase 3) will let HR change it. The sample job uses 60%.
+- **Fake LLM mode** (`llm/fake.py`) gives rule-based replies so tests and demos need no key.
+  It is on by default, and tests force it on whatever `.env` says.
+
 ## Latest eval results
 
-None yet. Evals start in phase 2.
+No real eval results yet: there is no API key on this machine, and fake-mode numbers are
+not eval scores. Run `uv run python -m evals.run` with `LLM_FAKE=false` once the key is in
+`.env`, then record the numbers here.
+
+For reference only, the fake rules on 2026-12-24 (prompt `requirements_v1`, model `fake`):
+requirements 14/20, bias 10/10. **FAKE: not an eval score.**
 
 ## Known limits
 
-- No HTTP endpoints for jobs, tests or shortlists yet. The data exists only in the database.
-- Tables for the requirements chat, LLM calls, HR decisions and the HR login come in the
-  phases that use them (2, 2, 5 and 3).
-- The meaning of the `shortlisted` status is not settled. Today it is reachable from `scored`
-  but nothing sets it. See the open question in the phase 1 summary.
+- The requirements chat has an API (`/jobs`) but no page yet; the Describe page is phase 3.
+- No login yet: every HR request acts as `hr:demo` (`core/auth.py`). Phase 3 adds it.
+- The gateway has not called the real OpenAI model yet (no key). Its real-model code path is
+  tested with a stand-in model, and `init_chat_model("openai:gpt-6-luna")` was checked to
+  build `ChatOpenAI` offline.
+- The bias eval mostly measures the code guard, which makes 100% easy. It also records
+  whether the model flagged the trait itself (`model_flagged_expected`) as a diagnostic.
+- An existing database seeded before phase 2 has no pass mark and all sample candidates
+  `scored`. `docker compose down -v` and start again to reseed.
+- Tables for HR decisions and the HR login come in phases 5 and 3.
 - Database tests need a running PostgreSQL (`docker compose up -d db`). They use their own
   `hiring_test` database, which they drop and recreate.
 
 ## Next steps
 
-Phase 2: LLM gateway with fake mode, the requirements chat, and evals for requirements and
-bias.
+1. Owner: add `OPENAI_API_KEY` and `LLM_FAKE=false` to `.env` and run the evals; record the
+   real scores here.
+2. Phase 3: HR login, the Describe and Approve pages, question generation and its eval.

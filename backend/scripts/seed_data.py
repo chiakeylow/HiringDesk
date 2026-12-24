@@ -27,6 +27,7 @@ class SeedJob:
     salary_max: int
     start_within_days: int
     work_permit_required: bool
+    pass_mark: int
 
 
 @dataclass(frozen=True)
@@ -75,6 +76,7 @@ JOB = SeedJob(
     salary_max=4600,
     start_within_days=30,
     work_permit_required=True,
+    pass_mark=60,
 )
 
 Q = SeedQuestion

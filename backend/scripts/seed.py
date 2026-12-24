@@ -2,6 +2,7 @@
 
 import random
 import sys
+import uuid
 from dataclasses import asdict
 from datetime import UTC, date, datetime, timedelta
 
@@ -10,7 +11,12 @@ from sqlalchemy.orm import Session
 
 from app.core.database import new_session
 from app.core.events import SYSTEM_ACTOR, record_event
-from app.domain.scoring import check_weights
+from app.domain.scoring import (
+    ScoringQuestion,
+    check_weights,
+    meets_pass_mark,
+    score_application,
+)
 from app.domain.statuses import ApplicationStatus, JobStatus
 from app.modules.assessments.models import Answer, Application, Question
 from app.modules.assessments.service import new_invite_token
@@ -92,16 +98,24 @@ def seed_candidate(
     session: Session,
     version: JobVersion,
     questions: list[Question],
+    skill_of: dict[uuid.UUID, str],
     candidate: SeedCandidate,
     now: datetime,
 ) -> None:
+    answers = {q.id: answer_for(q, candidate.misses.get(i)) for i, q in enumerate(questions)}
+    result = score_application(
+        [ScoringQuestion(q.id, skill_of[q.id], "", q.correct_option) for q in questions],
+        {skill.name: skill.weight for skill in version.skills},
+        {qid: a.chosen_option for qid, a in answers.items() if a is not None},
+    )
+    passed = meets_pass_mark(result.match, version.pass_mark)
     _token, token_hash = new_invite_token()
     first_name = candidate.name.split()[0].lower()
     application = Application(
         job_version_id=version.id,
         candidate_name=candidate.name,
         token_hash=token_hash,
-        status=ApplicationStatus.SCORED,
+        status=ApplicationStatus.SHORTLISTED if passed else ApplicationStatus.SCORED,
         email=f"{first_name}@example.com",
         salary_wanted=candidate.salary_wanted,
         start_in_days=candidate.start_in_days,
@@ -111,8 +125,7 @@ def seed_candidate(
     )
     session.add(application)
     session.flush()
-    for position, question in enumerate(questions):
-        answer = answer_for(question, candidate.misses.get(position))
+    for answer in answers.values():
         if answer is not None:
             answer.application_id = application.id
             session.add(answer)
@@ -124,8 +137,15 @@ def seed(session: Session) -> bool:
         return False
     now = datetime.now(UTC)
     version, questions = seed_job(session, now)
+    skill_of = {
+        q.id: skill.name
+        for skill in version.skills
+        for sub in skill.sub_skills
+        for q in questions
+        if q.sub_skill_id == sub.id
+    }
     for candidate in CANDIDATES:
-        seed_candidate(session, version, questions, candidate, now)
+        seed_candidate(session, version, questions, skill_of, candidate, now)
     session.commit()
     return True
 

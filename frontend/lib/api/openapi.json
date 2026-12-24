@@ -1,6 +1,49 @@
 {
   "components": {
     "schemas": {
+      "ErrorBody": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorBody",
+        "type": "object"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
       "HealthResponse": {
         "properties": {
           "database": {
@@ -25,6 +68,353 @@
           "database"
         ],
         "title": "HealthResponse",
+        "type": "object"
+      },
+      "Highlight": {
+        "description": "What the latest answer changed, so the page can mark it.",
+        "properties": {
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fields",
+          "items"
+        ],
+        "title": "Highlight",
+        "type": "object"
+      },
+      "JobDraft": {
+        "description": "The job description as it stands. Every field is optional until HR has said it.",
+        "properties": {
+          "duties": {
+            "description": "'What you will do' bullets.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Duties",
+            "type": "array"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Level"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "needs": {
+            "description": "'What you need' bullets.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Needs",
+            "type": "array"
+          },
+          "pass_mark": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Match % at or above which a scored candidate is shortlisted.",
+            "title": "Pass Mark"
+          },
+          "salary_max": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Monthly, in dollars.",
+            "title": "Salary Max"
+          },
+          "salary_min": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Monthly, in dollars.",
+            "title": "Salary Min"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/SkillRequirement"
+            },
+            "title": "Skills",
+            "type": "array"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StartWindow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "summary": {
+            "default": "",
+            "description": "One or two plain sentences about the job.",
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "description": "Job title, e.g. 'Junior Data Analyst'.",
+            "title": "Title",
+            "type": "string"
+          },
+          "work_permit_required": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "True if candidates must already have the right to work.",
+            "title": "Work Permit Required"
+          }
+        },
+        "title": "JobDraft",
+        "type": "object"
+      },
+      "JobStatus": {
+        "enum": [
+          "drafting",
+          "awaiting_approval",
+          "open",
+          "closed"
+        ],
+        "title": "JobStatus",
+        "type": "string"
+      },
+      "JobView": {
+        "properties": {
+          "draft": {
+            "$ref": "#/components/schemas/JobDraft"
+          },
+          "highlight": {
+            "$ref": "#/components/schemas/Highlight"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/MessageView"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "missing_topics": {
+            "items": {
+              "$ref": "#/components/schemas/Topic"
+            },
+            "title": "Missing Topics",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "status",
+          "draft",
+          "missing_topics",
+          "messages",
+          "highlight"
+        ],
+        "title": "JobView",
+        "type": "object"
+      },
+      "Level": {
+        "enum": [
+          "junior",
+          "mid",
+          "senior"
+        ],
+        "title": "Level",
+        "type": "string"
+      },
+      "MessageView": {
+        "properties": {
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "role": {
+            "enum": [
+              "hr",
+              "assistant"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "suggested_answers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Suggested Answers",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "text",
+          "question",
+          "suggested_answers"
+        ],
+        "title": "MessageView",
+        "type": "object"
+      },
+      "SendMessageRequest": {
+        "properties": {
+          "text": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "SendMessageRequest",
+        "type": "object"
+      },
+      "SkillRequirement": {
+        "properties": {
+          "name": {
+            "description": "Short skill name, e.g. 'SQL' or 'Working with others'.",
+            "title": "Name",
+            "type": "string"
+          },
+          "sub_skills": {
+            "description": "Two to four parts of the skill to test, e.g. 'Joins', 'Query speed'.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Sub Skills",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "sub_skills"
+        ],
+        "title": "SkillRequirement",
+        "type": "object"
+      },
+      "StartWindow": {
+        "enum": [
+          "within_1_month",
+          "within_3_months",
+          "no_rush"
+        ],
+        "title": "StartWindow",
+        "type": "string"
+      },
+      "Topic": {
+        "enum": [
+          "duties",
+          "skills",
+          "level",
+          "salary",
+          "start_date",
+          "work_permit",
+          "pass_mark"
+        ],
+        "title": "Topic",
+        "type": "string"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
         "type": "object"
       }
     }
@@ -63,6 +453,183 @@
         "summary": "Health",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/jobs": {
+      "post": {
+        "operationId": "create_job_jobs_post",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Create Job",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/jobs/{job_id}": {
+      "get": {
+        "operationId": "get_job_jobs__job_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The LLM did not answer."
+          }
+        },
+        "summary": "Get Job",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/jobs/{job_id}/messages": {
+      "post": {
+        "operationId": "send_message_jobs__job_id__messages_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendMessageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The LLM did not answer."
+          }
+        },
+        "summary": "Send Message",
+        "tags": [
+          "jobs"
         ]
       }
     }

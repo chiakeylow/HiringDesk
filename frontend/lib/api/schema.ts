@@ -21,10 +21,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Job */
+        post: operations["create_job_jobs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Job */
+        get: operations["get_job_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jobs/{job_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Message */
+        post: operations["send_message_jobs__job_id__messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ErrorBody */
+        ErrorBody: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+        };
+        /** ErrorResponse */
+        ErrorResponse: {
+            error: components["schemas"]["ErrorBody"];
+        };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
         /** HealthResponse */
         HealthResponse: {
             /**
@@ -37,6 +104,150 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "degraded";
+        };
+        /**
+         * Highlight
+         * @description What the latest answer changed, so the page can mark it.
+         */
+        Highlight: {
+            /** Fields */
+            fields: string[];
+            /** Items */
+            items: string[];
+        };
+        /**
+         * JobDraft
+         * @description The job description as it stands. Every field is optional until HR has said it.
+         */
+        JobDraft: {
+            /**
+             * Duties
+             * @description 'What you will do' bullets.
+             */
+            duties?: string[];
+            level?: components["schemas"]["Level"] | null;
+            /**
+             * Needs
+             * @description 'What you need' bullets.
+             */
+            needs?: string[];
+            /**
+             * Pass Mark
+             * @description Match % at or above which a scored candidate is shortlisted.
+             */
+            pass_mark?: number | null;
+            /**
+             * Salary Max
+             * @description Monthly, in dollars.
+             */
+            salary_max?: number | null;
+            /**
+             * Salary Min
+             * @description Monthly, in dollars.
+             */
+            salary_min?: number | null;
+            /** Skills */
+            skills?: components["schemas"]["SkillRequirement"][];
+            start?: components["schemas"]["StartWindow"] | null;
+            /**
+             * Summary
+             * @description One or two plain sentences about the job.
+             * @default
+             */
+            summary: string;
+            /**
+             * Title
+             * @description Job title, e.g. 'Junior Data Analyst'.
+             * @default
+             */
+            title: string;
+            /**
+             * Work Permit Required
+             * @description True if candidates must already have the right to work.
+             */
+            work_permit_required?: boolean | null;
+        };
+        /**
+         * JobStatus
+         * @enum {string}
+         */
+        JobStatus: "drafting" | "awaiting_approval" | "open" | "closed";
+        /** JobView */
+        JobView: {
+            draft: components["schemas"]["JobDraft"];
+            highlight: components["schemas"]["Highlight"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Messages */
+            messages: components["schemas"]["MessageView"][];
+            /** Missing Topics */
+            missing_topics: components["schemas"]["Topic"][];
+            status: components["schemas"]["JobStatus"];
+            /** Title */
+            title: string;
+        };
+        /**
+         * Level
+         * @enum {string}
+         */
+        Level: "junior" | "mid" | "senior";
+        /** MessageView */
+        MessageView: {
+            /** Question */
+            question: string | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "hr" | "assistant";
+            /** Suggested Answers */
+            suggested_answers: string[];
+            /** Text */
+            text: string;
+        };
+        /** SendMessageRequest */
+        SendMessageRequest: {
+            /** Text */
+            text: string;
+        };
+        /** SkillRequirement */
+        SkillRequirement: {
+            /**
+             * Name
+             * @description Short skill name, e.g. 'SQL' or 'Working with others'.
+             */
+            name: string;
+            /**
+             * Sub Skills
+             * @description Two to four parts of the skill to test, e.g. 'Joins', 'Query speed'.
+             */
+            sub_skills: string[];
+        };
+        /**
+         * StartWindow
+         * @enum {string}
+         */
+        StartWindow: "within_1_month" | "within_3_months" | "no_rush";
+        /**
+         * Topic
+         * @enum {string}
+         */
+        Topic: "duties" | "skills" | "level" | "salary" | "start_date" | "work_permit" | "pass_mark";
+        /** ValidationError */
+        ValidationError: {
+            /** Context */
+            ctx?: Record<string, never>;
+            /** Input */
+            input?: unknown;
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
         };
     };
     responses: never;
@@ -72,6 +283,146 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    create_job_jobs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobView"];
+                };
+            };
+        };
+    };
+    get_job_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The LLM did not answer. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    send_message_jobs__job_id__messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The LLM did not answer. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

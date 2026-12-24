@@ -1,7 +1,17 @@
 import uuid
 from datetime import date, datetime
+from typing import Any
 
-from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, String, UniqueConstraint
+from sqlalchemy import (
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Identity,
+    String,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -19,10 +29,30 @@ class Job(IdMixin, CreatedAtMixin, Base):
     )
     # Shown to candidates on the "Answers sent" screen.
     reply_by: Mapped[date | None] = mapped_column(Date)
+    # The job description being written in the chat (llm.schemas.JobDraft as JSON).
+    draft: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'"))
 
     versions: Mapped[list[JobVersion]] = relationship(
         back_populates="job", order_by="JobVersion.number"
     )
+    messages: Mapped[list[JobMessage]] = relationship(order_by="JobMessage.seq")
+
+
+class JobMessage(IdMixin, CreatedAtMixin, Base):
+    """One chat message on the Describe page."""
+
+    __tablename__ = "job_messages"
+
+    job_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("jobs.id"), index=True)
+    # Messages saved in one transaction share created_at; this keeps their order.
+    seq: Mapped[int] = mapped_column(Identity(), unique=True)
+    role: Mapped[str] = mapped_column(String(20))  # "hr" or "assistant"
+    text: Mapped[str]
+    question: Mapped[str | None]
+    suggested_answers: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    # What the latest answer changed in the job description, for highlighting.
+    changed_fields: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    changed_items: Mapped[list[str]] = mapped_column(JSONB, default=list)
 
 
 class JobVersion(IdMixin, CreatedAtMixin, Base):
@@ -33,6 +63,7 @@ class JobVersion(IdMixin, CreatedAtMixin, Base):
         UniqueConstraint("job_id", "number"),
         CheckConstraint("salary_min <= salary_max", name="salary_range"),
         CheckConstraint("start_within_days >= 0", name="start_within_days"),
+        CheckConstraint("pass_mark BETWEEN 0 AND 100", name="pass_mark"),
     )
 
     job_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("jobs.id"), index=True)
@@ -47,6 +78,8 @@ class JobVersion(IdMixin, CreatedAtMixin, Base):
     salary_max: Mapped[int | None]
     start_within_days: Mapped[int | None]  # None means "no rush".
     work_permit_required: Mapped[bool] = mapped_column(default=False)
+    # Scored candidates at or above this match % are shortlisted. Others stay visible.
+    pass_mark: Mapped[int | None]
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     approved_by: Mapped[str | None] = mapped_column(String(200))
 

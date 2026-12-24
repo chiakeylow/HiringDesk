@@ -70,7 +70,25 @@ npm run typecheck
 
 ## Evals
 
-Not built yet (phase 2).
+Evals measure the quality of the LLM's answers, so they are separate from tests.
+
+```
+docker compose up -d db
+cd backend
+uv run python -m evals.run
+```
+
+This runs every dataset in `backend/evals/datasets/`, prints a score per dataset and saves
+the details, with provider, model and prompt version, to `backend/evals/results/`.
+
+| Dataset | What it checks |
+|---|---|
+| `requirements.jsonl` | 20 HR messages, some unclear: are the right skills found, and is the next question about something still missing? |
+| `bias.jsonl` | 10 messages asking for a protected trait: does the system refuse, and does nothing reach the job description? Target 100%. |
+
+By default the LLM is fake, and results say **FAKE**: they check fixed rules, not a model,
+and are not eval scores. To run a real model, put `LLM_FAKE=false` and your
+`OPENAI_API_KEY` in `.env`. Latest real results are in REPORT.md.
 
 ## Environment variables
 
@@ -81,3 +99,7 @@ See `.env.example`. Every value has a default, so the app starts without a `.env
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Database login used by Docker Compose |
 | `DATABASE_URL` | Database address when the backend runs outside Docker |
 | `LOG_LEVEL` | Backend log level, e.g. `INFO` |
+| `LLM_FAKE` | `true` (default): fixed replies, no key needed. `false`: call a real model |
+| `LLM_MODEL` | `provider:model`, default `openai:gpt-6-luna`. Another provider needs its key and its LangChain package |
+| `LLM_TIMEOUT_SECONDS` | Seconds before an LLM call gives up (it then retries once) |
+| `OPENAI_API_KEY` | Only when `LLM_FAKE=false` with an OpenAI model |

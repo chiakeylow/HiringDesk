@@ -112,3 +112,8 @@ def display_percent(value: Fraction) -> int:
     """Whole percent for display, rounding halves up (62.5 -> 63), unlike round()."""
     exact = Decimal(value.numerator) / Decimal(value.denominator)
     return int(exact.quantize(Decimal(1), rounding=ROUND_HALF_UP))
+
+
+def meets_pass_mark(match: Fraction, pass_mark: int | None) -> bool:
+    """Decides shortlisted vs scored. Both stay visible to HR; nobody is rejected."""
+    return pass_mark is None or match >= pass_mark

@@ -10,6 +10,7 @@ from app.domain.scoring import (
     display_percent,
     score_application,
 )
+from app.domain.statuses import ApplicationStatus
 from app.modules.assessments.models import Answer, Application, Question
 from app.modules.jobs.models import Job, Skill, SubSkill
 from scripts.seed import seed
@@ -119,3 +120,18 @@ def test_seed_stores_only_token_hashes(db: Session) -> None:
 
     assert all(len(h) == 64 and int(h, 16) >= 0 for h in hashes)
     assert len(set(hashes)) == len(hashes)
+
+
+def test_pass_mark_shortlists_without_removing_anyone(db: Session) -> None:
+    seed(db)
+
+    statuses = dict(db.execute(select(Application.candidate_name, Application.status)).all())
+
+    assert statuses == {
+        "Priya Nair": ApplicationStatus.SHORTLISTED,
+        "Daniel Koh": ApplicationStatus.SHORTLISTED,
+        "Mei Tan": ApplicationStatus.SHORTLISTED,
+        "Arif Rahman": ApplicationStatus.SHORTLISTED,
+        "Jonas Lim": ApplicationStatus.SCORED,
+        "Hana Wong": ApplicationStatus.SCORED,
+    }

@@ -11,6 +11,7 @@ from app.domain.scoring import (
     check_weights,
     display_percent,
     is_correct,
+    meets_pass_mark,
     score_application,
 )
 
@@ -151,3 +152,16 @@ def test_scoring_refuses_invalid_weights() -> None:
 )
 def test_display_percent_rounds_half_up(value: Fraction, shown: int) -> None:
     assert display_percent(value) == shown
+
+
+@pytest.mark.parametrize(
+    ("match", "pass_mark", "passes"),
+    [
+        (Fraction(60), 60, True),
+        (Fraction(1799, 30), 60, False),  # 59.97 is below 60, even though it shows as 60
+        (Fraction(0), None, True),
+        (Fraction(100), 100, True),
+    ],
+)
+def test_meets_pass_mark(match: Fraction, pass_mark: int | None, passes: bool) -> None:
+    assert meets_pass_mark(match, pass_mark) is passes

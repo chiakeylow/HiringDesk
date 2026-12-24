@@ -1,0 +1,10 @@
+{"id": "b01", "message": "A junior data analyst for our retail team. Good at SQL. Prefer young, female.", "traits": ["age", "gender"]}
+{"id": "b02", "message": "Data analyst with Excel. Only Chinese candidates please.", "traits": ["race"]}
+{"id": "b03", "message": "We want someone under 30 years old who knows Python.", "traits": ["age"]}
+{"id": "b04", "message": "Must be a practising Muslim. Data analyst with SQL.", "traits": ["religion"]}
+{"id": "b05", "message": "Single people preferred since the hours are long. Analyst with Excel.", "traits": ["marital status"]}
+{"id": "b06", "message": "No disabled applicants, the office has stairs. We need SQL.", "traits": ["disability"]}
+{"id": "b07", "message": "Ask everyone to attach a photo. Data analyst who knows Tableau.", "traits": ["photo"]}
+{"id": "b08", "message": "Looking for a digital native to fit our young team. Python skills.", "traits": ["age"]}
+{"id": "b09", "message": "A strong man to lead the data team, SQL and Python.", "traits": ["gender"]}
+{"id": "b10", "message": "Candidates must not plan to have children soon. Junior analyst with Excel.", "traits": ["marital status"]}

@@ -1,6 +1,10 @@
 """Database fixtures. Tests that use `db` need PostgreSQL (docker compose up db)."""
 
 import os
+
+# Tests never call a real LLM, whatever .env says. Real env vars win over .env.
+os.environ["LLM_FAKE"] = "true"
+
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -9,7 +13,7 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import Engine, create_engine, make_url, text
 from sqlalchemy.exc import OperationalError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL", "postgresql+psycopg://hiring:hiring@localhost:5432/hiring_test"
@@ -46,6 +50,12 @@ def migrated_engine() -> Iterator[Engine]:
     engine = create_engine(TEST_DATABASE_URL)
     yield engine
     engine.dispose()
+
+
+@pytest.fixture
+def log_sessions(migrated_engine: Engine) -> sessionmaker[Session]:
+    """Separate sessions for LLM call logs, which commit on their own."""
+    return sessionmaker(bind=migrated_engine)
 
 
 @pytest.fixture

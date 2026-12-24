@@ -10,6 +10,9 @@ dependencies = [
     "sqlalchemy==2.1.10",
     "psycopg[binary]==3.3.11",
     "alembic==1.20.1",
+    "langchain==1.7.1",
+    "langchain-openai==1.8.11",
+    "python-dotenv==1.2.4",
 ]
 
 [dependency-groups]
@@ -32,7 +35,11 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "N", "RUF"]
 [tool.mypy]
 strict = true
 plugins = ["pydantic.mypy"]
-files = ["app", "migrations", "scripts", "tests"]
+files = ["app", "evals", "migrations", "scripts", "tests"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff.lint.per-file-ignores]
+# conftest must set LLM_FAKE before anything imports the app settings.
+"tests/conftest.py" = ["E402"]

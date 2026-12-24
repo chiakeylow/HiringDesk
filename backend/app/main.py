@@ -8,6 +8,7 @@ from app.core.config import get_settings
 from app.core.database import database_is_up, get_session
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
+from app.modules.jobs.router import router as jobs_router
 
 
 class HealthResponse(BaseModel):
@@ -19,6 +20,7 @@ def create_app() -> FastAPI:
     configure_logging(get_settings().log_level)
     app = FastAPI(title="Hiring desk API", version="0.1.0")
     register_error_handlers(app)
+    app.include_router(jobs_router)
 
     @app.get(
         "/health",
