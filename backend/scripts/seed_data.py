@@ -256,3 +256,8 @@ CANDIDATES = (
         "Hana Wong", 4000, 30, 15, {1: W, 3: NS, 4: W, 5: NA, 8: W, 10: W, 11: NS, 13: W, 14: W}
     ),
 )
+
+# A candidate who has not started yet, so the candidate screens can be tried at once.
+# The token is fixed and public on purpose: it only opens this made-up demo candidate.
+DEMO_INVITE_NAME = "Alex Tan"
+DEMO_INVITE_TOKEN = "demo-invite-alex-tan"

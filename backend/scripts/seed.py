@@ -19,9 +19,18 @@ from app.domain.scoring import (
 )
 from app.domain.statuses import ApplicationStatus, JobStatus
 from app.modules.assessments.models import Answer, Application, Question
-from app.modules.assessments.service import new_invite_token
+from app.modules.assessments.service import hash_token, new_invite_token
 from app.modules.jobs.models import Job, JobVersion, Skill, SubSkill
-from scripts.seed_data import CANDIDATES, JOB, SKILLS, Miss, SeedCandidate, SeedQuestion
+from scripts.seed_data import (
+    CANDIDATES,
+    DEMO_INVITE_NAME,
+    DEMO_INVITE_TOKEN,
+    JOB,
+    SKILLS,
+    Miss,
+    SeedCandidate,
+    SeedQuestion,
+)
 
 REPLY_WITHIN_DAYS = 14
 
@@ -150,7 +159,33 @@ def seed(session: Session) -> bool:
     return True
 
 
+def seed_demo_invite(session: Session) -> bool:
+    """Adds the invited demo candidate to the sample job. Returns False if already there."""
+    token_hash = hash_token(DEMO_INVITE_TOKEN)
+    if session.scalar(select(Application).where(Application.token_hash == token_hash)):
+        return False
+    version = session.scalar(
+        select(JobVersion)
+        .where(JobVersion.title == JOB.title, JobVersion.approved_by == SYSTEM_ACTOR)
+        .order_by(JobVersion.number)
+    )
+    if version is None:
+        return False
+    session.add(
+        Application(
+            job_version_id=version.id,
+            candidate_name=DEMO_INVITE_NAME,
+            token_hash=token_hash,
+            status=ApplicationStatus.INVITED,
+        )
+    )
+    session.commit()
+    return True
+
+
 if __name__ == "__main__":
     with new_session() as db_session:
         created = seed(db_session)
+        seed_demo_invite(db_session)
     sys.stdout.write("Seeded sample data.\n" if created else "Data exists; seed skipped.\n")
+    sys.stdout.write(f"Demo candidate link: http://localhost:3000/apply/{DEMO_INVITE_TOKEN}\n")

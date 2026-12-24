@@ -3,7 +3,7 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.modules.jobs.models import Job, JobMessage
+from app.modules.jobs.models import Job, JobMessage, JobVersion
 
 
 def get_job(session: Session, job_id: uuid.UUID) -> Job | None:
@@ -30,3 +30,7 @@ def recent_messages(session: Session, job_id: uuid.UUID, limit: int) -> list[Job
 
 def list_jobs(session: Session) -> list[Job]:
     return list(session.scalars(select(Job).order_by(Job.created_at.desc())).all())
+
+
+def get_version(session: Session, version_id: uuid.UUID) -> JobVersion | None:
+    return session.get(JobVersion, version_id)

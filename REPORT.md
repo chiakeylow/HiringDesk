@@ -1,6 +1,6 @@
 # Project report
 
-Last updated: 2026-12-24, end of phase 3.
+Last updated: 2026-12-24, end of phase 4.
 
 ## Status by phase
 
@@ -10,7 +10,7 @@ Last updated: 2026-12-24, end of phase 3.
 | 1 | Database models, migrations, scoring, seed data | Done |
 | 2 | LLM gateway, fake mode, requirements chat, evals | Done (real eval run pending an API key) |
 | 3 | HR: login, Describe and Approve, question generation | Done (pages checked by build and API, not yet clicked through in a browser) |
-| 4 | Candidate: Invitation, Details, Test, Done | Not started |
+| 4 | Candidate: Invitation, Details, Test, Done | Done (checked by build and API, not yet clicked through in a browser) |
 | 5 | HR: Shortlist and Report, decisions | Not started |
 | 6 | Playwright, cleanup, final docs | Not started |
 
@@ -94,6 +94,25 @@ Last updated: 2026-12-24, end of phase 3.
   order included, into a new unlocked version. Candidates already invited keep theirs.
 - **Weight steppers move to the next multiple of 5**, so equal starting weights such as
   34/33/33 can reach round numbers like 40/40/20.
+- **Candidates use only their private link.** `/apply/{token}` routes look the candidate up by
+  the token's hash. A wrong token gets a plain "this link does not work". The candidate's
+  pages get question text and options only: no correct answer, score, weight or pass mark,
+  and a test checks the responses for those words.
+- **Each answer is saved on Next**, so a candidate can stop and come back; the test resumes at
+  the first unanswered question. Saving the same question again overwrites it, so a retry is
+  safe. There is no Back button in the design, so the test only moves forward.
+- **Details first, then the test.** Starting needs the details saved, and details are fixed
+  once the test starts. Only the email can change later ("Change email"). A closed job
+  cannot be started. A finished test cannot change, and finishing twice does nothing.
+- **Scoring happens when the candidate sends the answers**, on the server, with the same
+  `domain/scoring.py` code. Unanswered questions count as wrong.
+- **No pass mark means nobody is shortlisted automatically.** Until phase 4 a missing pass
+  mark counted as a pass, so everyone would have been shortlisted; trying the candidate flow
+  on an older database showed it. Now HR decides on everyone when there is no pass mark.
+- **Candidate data stays out of logs.** Events record that details were saved, never the
+  salary, email or permit answer. The candidate is the actor `candidate:<application id>`.
+- **Demo invite with a fixed token** (`demo-invite-alex-tan`): the seed adds it, also to an
+  existing database, so the screens can be tried at once. It only opens made-up data.
 - **Fake LLM mode** (`llm/fake.py`) gives rule-based replies so tests and demos need no key.
   It is on by default, and tests force it on whatever `.env` says.
 
@@ -113,6 +132,11 @@ questions are placeholders, so there is nothing to review yet.
 - The Describe and Approve pages pass lint, type checks and a production build, and every
   call they make was run against the Docker app through the Next.js proxy. They have not been
   clicked through in a browser yet; Playwright comes in phase 6.
+- The candidate screens were checked the same way: production build, and every API call run
+  through the Next.js proxy in Docker. Not yet clicked through in a browser (phase 6).
+- There is no way to invite a new candidate from the app (owner: no invite form). Only the
+  seeded demo candidate can take a test.
+- A test has no time limit. Start and finish times are saved for HR to see.
 - Once the test is written, the chat is read-only. To change the job description itself
   (title, duties), there is no way back to the chat yet; filters, weights and questions stay
   editable on Approve.
@@ -135,4 +159,4 @@ questions are placeholders, so there is nothing to review yet.
 1. Owner: add `OPENAI_API_KEY` and `LLM_FAKE=false` to `.env` and run the evals; record the
    real scores here.
 2. Owner: open the questions review CSV from that run and mark each question.
-3. Phase 4: the candidate screens (Invitation, Your details, Test, Answers sent).
+3. Phase 5: the Shortlist and Report pages, and HR decisions.

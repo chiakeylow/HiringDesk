@@ -95,7 +95,8 @@ export function FiltersForm({ settings, disabled, onChange }: Props) {
           className={inputClass}
         />
         <p id="pass-mark-help" className="mt-1.5 text-sm text-muted">
-          Everyone stays visible. You decide on every candidate.
+          Everyone stays visible and you decide on every candidate. Leave it empty to shortlist
+          nobody automatically.
         </p>
       </Field>
       <Field id="reply-by" label="Reply to candidates by">

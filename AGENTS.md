@@ -26,7 +26,7 @@ This repo has exactly three markdown files: AGENTS.md, README.md and REPORT.md. 
 backend/app/main.py           app factory, routers, health
 backend/app/core/             config, database, errors, logging
 backend/app/modules/<name>/   router.py, service.py, repo.py, schemas.py, models.py
-                              jobs (service split into approval.py, versions.py), assessments, ...
+                              jobs (+ approval.py, versions.py), assessments (+ apply.py), ...
 backend/app/domain/scoring.py pure scoring functions: no database, no LLM
 backend/app/llm/gateway.py    the only file that imports LangChain or knows the provider
 backend/app/llm/schemas.py    Pydantic models for every LLM output

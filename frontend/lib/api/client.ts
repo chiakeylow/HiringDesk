@@ -23,7 +23,12 @@ type ErrorResponse = components["schemas"]["ErrorResponse"];
 /** The backend's message for a failed call, or a plain fallback. */
 export function errorMessage(error: unknown): string {
   const message = (error as Partial<ErrorResponse> | undefined)?.error?.message;
-  return typeof message === "string" ? message : "Something went wrong. Please try again.";
+  if (typeof message === "string") return message;
+  // FastAPI's own 422 shape: a field did not pass the schema.
+  if (Array.isArray((error as { detail?: unknown } | undefined)?.detail)) {
+    return "Some of what you entered is not valid. Check it and try again.";
+  }
+  return "Something went wrong. Please try again.";
 }
 
 /** The data of a successful call; otherwise throws an Error with the backend's message. */

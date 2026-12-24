@@ -9,6 +9,7 @@ from app.core.config import get_settings
 from app.core.database import database_is_up, get_session
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
+from app.modules.assessments.router import router as apply_router
 from app.modules.jobs.router import router as jobs_router
 
 
@@ -23,6 +24,7 @@ def create_app() -> FastAPI:
     register_error_handlers(app)
     app.include_router(auth_router)
     app.include_router(jobs_router)
+    app.include_router(apply_router)
 
     @app.get(
         "/health",

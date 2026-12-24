@@ -1,4 +1,5 @@
 import uuid
+from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Literal
 
@@ -108,3 +109,29 @@ class ApprovalSettings(BaseModel):
         if any(not 0 <= weight <= 100 for weight in weights.values()):
             raise ValueError("Each weight must be between 0 and 100.")
         return weights
+
+
+@dataclass(frozen=True)
+class SkillInfo:
+    name: str
+    weight: int
+    sub_skills: dict[uuid.UUID, str]  # sub-skill id -> name, in order
+
+
+@dataclass(frozen=True)
+class VersionInfo:
+    """What other modules may know about one job version. They never read job tables."""
+
+    version_id: uuid.UUID
+    job_id: uuid.UUID
+    job_title: str
+    job_status: JobStatus
+    locked: bool
+    level: str | None
+    salary_min: int | None
+    salary_max: int | None
+    start_within_days: int | None
+    work_permit_required: bool
+    pass_mark: int | None
+    reply_by: date | None
+    skills: tuple[SkillInfo, ...]

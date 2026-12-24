@@ -43,6 +43,11 @@ press **Continue to Approve** to get a 15-question test, set the weights and fil
 the questions (edit or swap any of them), then approve. An approved version is locked;
 **Make changes** starts a new version.
 
+To try the candidate side, open http://localhost:3000/apply/demo-invite-alex-tan (best on a
+phone-sized window). Alex Tan is a made-up candidate who has been invited but has not started.
+The link is fixed on purpose so the demo is easy to find; real invite links are long and
+random. After Alex finishes, `docker compose down -v` and start again to get a fresh demo.
+
 On start, a one-off `migrate` container applies database migrations and, if the database is
 empty, loads sample data: one Junior Data Analyst job and six made-up candidates.
 To start again with an empty database: `docker compose down -v`.

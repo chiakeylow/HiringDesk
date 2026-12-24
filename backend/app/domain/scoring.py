@@ -115,5 +115,8 @@ def display_percent(value: Fraction) -> int:
 
 
 def meets_pass_mark(match: Fraction, pass_mark: int | None) -> bool:
-    """Decides shortlisted vs scored. Both stay visible to HR; nobody is rejected."""
-    return pass_mark is None or match >= pass_mark
+    """Decides shortlisted vs scored. Both stay visible to HR; nobody is rejected.
+
+    Without a pass mark nothing counts as a pass, so HR decides on everyone.
+    """
+    return pass_mark is not None and match >= pass_mark

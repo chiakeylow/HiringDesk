@@ -12,7 +12,7 @@ from app.llm.gateway import LlmGateway, Prompt
 from app.llm.schemas import JobDraft, RequirementsReply, SkillRequirement
 from app.modules.jobs import repo
 from app.modules.jobs.models import Job, JobMessage
-from app.modules.jobs.schemas import Highlight, JobView, MessageView
+from app.modules.jobs.schemas import Highlight, JobView, MessageView, SkillInfo, VersionInfo
 
 REQUIREMENTS_PROMPT = Prompt("requirements", 1)
 HISTORY_LENGTH = 10
@@ -194,5 +194,33 @@ def _view(job: Job) -> JobView:
         highlight=Highlight(
             fields=last_assistant.changed_fields if last_assistant else [],
             items=last_assistant.changed_items if last_assistant else [],
+        ),
+    )
+
+
+def version_info(session: Session, version_id: uuid.UUID) -> VersionInfo:
+    version = repo.get_version(session, version_id)
+    if version is None:
+        raise NotFoundError("This job version does not exist.")
+    return VersionInfo(
+        version_id=version.id,
+        job_id=version.job_id,
+        job_title=version.title,
+        job_status=version.job.status,
+        locked=version.is_locked,
+        level=version.level,
+        salary_min=version.salary_min,
+        salary_max=version.salary_max,
+        start_within_days=version.start_within_days,
+        work_permit_required=version.work_permit_required,
+        pass_mark=version.pass_mark,
+        reply_by=version.job.reply_by,
+        skills=tuple(
+            SkillInfo(
+                name=skill.name,
+                weight=skill.weight,
+                sub_skills={sub.id: sub.name for sub in skill.sub_skills},
+            )
+            for skill in version.skills
         ),
     )

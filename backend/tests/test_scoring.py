@@ -159,7 +159,8 @@ def test_display_percent_rounds_half_up(value: Fraction, shown: int) -> None:
     [
         (Fraction(60), 60, True),
         (Fraction(1799, 30), 60, False),  # 59.97 is below 60, even though it shows as 60
-        (Fraction(0), None, True),
+        # No pass mark set: nobody is shortlisted automatically; HR decides on everyone.
+        (Fraction(100), None, False),
         (Fraction(100), 100, True),
     ],
 )
